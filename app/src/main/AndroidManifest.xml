@@ -10,7 +10,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 开机自启（可选，由用户在设置里开） -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 不需要网络：本 app 完全离线（无 AI、无余额查询） -->
+    <!-- 联网：AI 聊天调用在线大模型（DeepSeek 等 OpenAI 兼容接口）；不聊天时不会主动联网 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- 后台保活：申请「忽略电池优化」，减少省电策略把宠物杀掉 -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
