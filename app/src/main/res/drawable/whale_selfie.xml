@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 背景立绘水印占位（原 whale_selfie.png 不在仓库，用蓝紫渐变代替） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:startColor="#4E6BFF" android:endColor="#12203A" android:angle="135" />
+</shape>
