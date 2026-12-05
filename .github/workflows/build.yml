@@ -29,8 +29,11 @@ jobs:
 
       - name: 安装 SDK 组件（用 runner 自带 SDK）
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          SM=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
+          echo "sdkmanager 路径: $SM"
+          test -n "$SM" || { echo "找不到 sdkmanager"; exit 1; }
+          yes | "$SM" --licenses >/dev/null 2>&1 || true
+          "$SM" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: 还原素材（从上游 dsh-pet 转码）
         run: |
