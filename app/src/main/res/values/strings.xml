@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">大肥鱼桌宠</string>
     <string name="pet_name_default">大肥鱼</string>
-    <string name="subtitle">桌宠 · DeepSeek 二创 · 离线不联网</string>
+    <string name="subtitle">桌宠 · DeepSeek 二创 · 支持 AI 聊天</string>
 
     <string name="channel_name">大肥鱼常驻</string>
     <string name="notif_title">大肥鱼在桌面上</string>
@@ -71,4 +71,22 @@
     <string name="menu_title">选择动作</string>
 
     <string name="need_overlay">还没有悬浮窗权限，先点「授权悬浮窗」。</string>
+
+    <!-- AI 智能聊天 -->
+    <string name="ai_title">智能聊天（AI）</string>
+    <string name="ai_hint">到 platform.deepseek.com 申请 API Key，填在下面。Key 只存在本机，不聊天时不会联网；默认走 api.deepseek.com、模型 deepseek-chat。</string>
+    <string name="ai_key_label">API Key</string>
+    <string name="ai_key_hint">sk-…（DeepSeek 的 Key）</string>
+    <string name="ai_model_label">模型</string>
+    <string name="ai_model_hint">deepseek-chat</string>
+    <string name="ai_persona_label">人设（可选）</string>
+    <string name="ai_persona_hint">留空用内置「大肥鱼」人设</string>
+    <string name="ai_save">保存设置</string>
+    <string name="ai_saved">AI 设置已保存</string>
+    <string name="menu_chat">💬 聊天（AI）</string>
+    <string name="ai_input_hint">想跟大肥鱼说点什么…</string>
+    <string name="ai_send">发送</string>
+    <string name="ai_thinking">（想想…）</string>
+    <string name="ai_fail">聊不动了：%1$s</string>
+    <string name="ai_need_key">还没填 API Key，先到设置页填好再聊～</string>
 </resources>
