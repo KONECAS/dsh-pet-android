@@ -13,6 +13,11 @@ object Prefs {
     private const val KEY_PETS = "pet_count"
     private const val KEY_BUBBLE = "bubble_on"
     private const val KEY_EDGE_HIDE = "edge_hide"
+    private const val KEY_AI_ON = "ai_on"
+    private const val KEY_AI_KEY = "ai_key"
+    private const val KEY_AI_BASE = "ai_base"
+    private const val KEY_AI_MODEL = "ai_model"
+    private const val KEY_AI_PERSONA = "ai_persona"
 
     const val DEFAULT_SIZE_DP = 150
     const val MIN_SIZE_DP = 80
@@ -74,5 +79,47 @@ object Prefs {
 
     fun setKeepAliveAsked(ctx: Context, v: Boolean) {
         sp(ctx).edit().putBoolean(KEY_KEEP_ALIVE_ASKED, v).apply()
+    }
+
+    // ---- AI 智能聊天 ----
+
+    const val DEFAULT_AI_BASE = "https://api.deepseek.com"
+    const val DEFAULT_AI_MODEL = "deepseek-chat"
+
+    /** AI 聊天开关，默认关闭（老用户升级后需手动打开） */
+    fun aiOn(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_AI_ON, false)
+
+    fun setAiOn(ctx: Context, v: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_AI_ON, v).apply()
+    }
+
+    /** DeepSeek / OpenAI 兼容 API Key，只存本机 */
+    fun aiKey(ctx: Context): String = sp(ctx).getString(KEY_AI_KEY, "") ?: ""
+
+    fun setAiKey(ctx: Context, v: String) {
+        sp(ctx).edit().putString(KEY_AI_KEY, v.trim()).apply()
+    }
+
+    /** API base URL（默认 DeepSeek） */
+    fun aiBase(ctx: Context): String =
+        sp(ctx).getString(KEY_AI_BASE, DEFAULT_AI_BASE) ?: DEFAULT_AI_BASE
+
+    fun setAiBase(ctx: Context, v: String) {
+        sp(ctx).edit().putString(KEY_AI_BASE, v.trim()).apply()
+    }
+
+    /** 模型名（默认 deepseek-chat） */
+    fun aiModel(ctx: Context): String =
+        sp(ctx).getString(KEY_AI_MODEL, DEFAULT_AI_MODEL) ?: DEFAULT_AI_MODEL
+
+    fun setAiModel(ctx: Context, v: String) {
+        sp(ctx).edit().putString(KEY_AI_MODEL, v.trim()).apply()
+    }
+
+    /** 自定义人设（system prompt），留空用内置「大肥鱼」人设 */
+    fun aiPersona(ctx: Context): String = sp(ctx).getString(KEY_AI_PERSONA, "") ?: ""
+
+    fun setAiPersona(ctx: Context, v: String) {
+        sp(ctx).edit().putString(KEY_AI_PERSONA, v.trim()).apply()
     }
 }
