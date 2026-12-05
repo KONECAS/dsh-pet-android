@@ -23,7 +23,10 @@ import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.graphics.drawable.GradientDrawable
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -86,6 +89,12 @@ class PetService : Service() {
     private var cfg: PetConfig? = null
     private var menuView: View? = null
     private var lines: Lines? = null
+
+    // ---- AI 聊天 ----
+    private val chatHistory = ArrayList<Ai.Msg>()
+    private var chatInputView: View? = null
+    private var chatPet: Pet? = null
+    private var chatEdit: EditText? = null
 
     // ---- 台词气泡 ----
     private var bubbleRoot: View? = null
@@ -333,6 +342,7 @@ class PetService : Service() {
         handler.removeCallbacks(tickRunnable)
         dismissMenu()
         dismissBubble()
+        dismissChatInput()
         val w = wm
         for (h in held) {
             try {
@@ -368,7 +378,7 @@ class PetService : Service() {
         }
     }
 
-    private fun say(pet: Pet, text: String) {
+    private fun say(pet: Pet, text: String, durationMs: Long = 3600L) {
         val w = wm ?: return
         dismissBubble()
         val d = resources.displayMetrics.density
@@ -429,7 +439,7 @@ class PetService : Service() {
             bubbleRoot = box
             bubbleParams = lp
             bubblePet = pet
-            bubbleUntilMs = now + 3600L
+            bubbleUntilMs = now + durationMs
             lastBubbleMs = now
         } catch (t: Throwable) {
             Diag.record(this, "气泡创建失败", t)
@@ -698,6 +708,11 @@ class PetService : Service() {
             Prefs.setRunning(this, false)
             stopSelf()
         }
+        // AI 聊天：弹出输入条，回复以气泡显示
+        addRow(getString(R.string.menu_chat)) {
+            dismissMenu()
+            openChat(pet)
+        }
 
         addSection("待机", conf.idle)
         addSection("转向", conf.turn)
@@ -720,6 +735,151 @@ class PetService : Service() {
         } catch (t: Throwable) {
             Diag.record(this, "动作菜单创建失败", t)
         }
+    }
+
+    // ------------------------------------------------------------ AI 聊天
+
+    /** 长按菜单点「聊天」：弹出一个可输入的悬浮输入条 */
+    private fun openChat(pet: Pet) {
+        val w = wm ?: return
+        if (Prefs.aiKey(this).isBlank()) {
+            say(pet, getString(R.string.ai_need_key))
+            return
+        }
+        dismissChatInput()
+        chatPet = pet
+
+        val d = resources.displayMetrics.density
+        val root = FrameLayout(this)
+        root.setBackgroundColor(0x55000000.toInt())
+        root.setOnClickListener { dismissChatInput() }
+
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = 26f * d
+                setColor(0xFF161A21.toInt())
+                setStroke((1 * d).toInt(), 0xFF2C3442.toInt())
+            }
+            setOnClickListener { /* 吃掉点击，避免穿透到 scrim */ }
+        }
+
+        val edit = EditText(this).apply {
+            hint = getString(R.string.ai_input_hint)
+            setHintTextColor(0xFF7A8BAE.toInt())
+            setTextColor(0xFFEAF1F8.toInt())
+            textSize = 15f
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEND
+            background = null
+            setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
+        }
+        chatEdit = edit
+
+        val send = TextView(this).apply {
+            text = getString(R.string.ai_send)
+            setTextColor(0xFF6BE3B0.toInt())
+            textSize = 15f
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            isClickable = true
+        }
+
+        bar.addView(
+            edit,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        bar.addView(
+            send,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+
+        val bottomInset = (resources.displayMetrics.heightPixels * 0.06f).toInt()
+        root.addView(
+            bar,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM,
+            ).apply { setMargins((10 * d).toInt(), 0, (10 * d).toInt(), bottomInset) },
+        )
+
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            // 注意：不带 FLAG_NOT_FOCUSABLE，这样 EditText 才能拿到焦点、弹出软键盘
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            PixelFormat.TRANSLUCENT,
+        )
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+
+        fun doSend() {
+            val text = edit.text?.toString()?.trim().orEmpty()
+            if (text.isEmpty()) return
+            edit.text?.clear()
+            askAi(pet, text)
+        }
+        send.setOnClickListener { doSend() }
+        edit.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                doSend()
+                true
+            } else {
+                false
+            }
+        }
+
+        try {
+            w.addView(root, lp)
+            chatInputView = root
+            edit.post {
+                edit.requestFocus()
+                try {
+                    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                    imm.showSoftInput(edit, InputMethodManager.SHOW_IMPLICIT)
+                } catch (t: Throwable) {
+                    Diag.record(this, "弹出软键盘失败", t)
+                }
+            }
+        } catch (t: Throwable) {
+            Diag.record(this, "聊天输入窗创建失败", t)
+            chatInputView = null
+            chatEdit = null
+        }
+    }
+
+    private fun dismissChatInput() {
+        val v = chatInputView ?: return
+        chatInputView = null
+        chatEdit = null
+        try {
+            wm?.removeView(v)
+        } catch (_: Throwable) {
+        }
+    }
+
+    /** 发送一条消息给大模型，回复用气泡显示；同时维护内存中的对话历史 */
+    private fun askAi(pet: Pet, text: String) {
+        chatHistory.add(Ai.Msg("user", text))
+        while (chatHistory.size > 40) chatHistory.removeAt(0)
+        say(pet, getString(R.string.ai_thinking))
+        Ai.chat(this, ArrayList(chatHistory), { reply ->
+            chatHistory.add(Ai.Msg("assistant", reply))
+            while (chatHistory.size > 40) chatHistory.removeAt(0)
+            // 回复按长度给气泡更长停留时间（最短 6 秒，最长 30 秒）
+            val ms = (6000L + reply.length * 90L).coerceIn(6000L, 30000L)
+            say(pet, reply, ms)
+        }, { err ->
+            say(pet, getString(R.string.ai_fail, err))
+        })
     }
 
     // ------------------------------------------------------------ 帧循环
