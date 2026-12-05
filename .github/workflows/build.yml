@@ -27,11 +27,10 @@ jobs:
       - name: 安装 ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: 安装 Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: 安装 SDK 组件
-        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: 安装 SDK 组件（用 runner 自带 SDK）
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: 还原素材（从上游 dsh-pet 转码）
         run: |
@@ -41,7 +40,7 @@ jobs:
 
       - name: 构建 debug APK
         run: |
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew :app:assembleDebug --no-daemon
 
       - name: 上传 APK
