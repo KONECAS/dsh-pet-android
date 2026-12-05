@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 顶部头像占位（原 whale_cutout.png 不在仓库，用圆形渐变代替） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient android:startColor="#7C93FF" android:endColor="#4E6BFF" android:angle="135" />
+    <stroke android:width="1dp" android:color="#7A3C5385" />
+</shape>
