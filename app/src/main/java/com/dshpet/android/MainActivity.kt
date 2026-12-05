@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
+import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -45,6 +46,11 @@ class MainActivity : Activity() {
     private lateinit var btnLinesExport: TextView
     private lateinit var btnLinesImport: TextView
     private lateinit var btnLinesReload: TextView
+    private lateinit var btnAi: TextView
+    private lateinit var aiKeyEdit: EditText
+    private lateinit var aiModelEdit: EditText
+    private lateinit var aiPersonaEdit: EditText
+    private lateinit var btnAiSave: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,6 +73,11 @@ class MainActivity : Activity() {
         btnLinesExport = findViewById(R.id.btnLinesExport)
         btnLinesImport = findViewById(R.id.btnLinesImport)
         btnLinesReload = findViewById(R.id.btnLinesReload)
+        btnAi = findViewById(R.id.btnAi)
+        aiKeyEdit = findViewById(R.id.aiKeyEdit)
+        aiModelEdit = findViewById(R.id.aiModelEdit)
+        aiPersonaEdit = findViewById(R.id.aiPersonaEdit)
+        btnAiSave = findViewById(R.id.btnAiSave)
 
         // 宠物名字来自 pet-config.json（现在是「大肥鱼」）
         try {
@@ -207,6 +218,27 @@ class MainActivity : Activity() {
                 Toast.makeText(this, getString(R.string.lines_reload_fail), Toast.LENGTH_LONG).show()
             }
             refreshLines()
+        }
+
+        // AI 聊天开关（默认关）
+        btnAi.setOnClickListener {
+            val on = !Prefs.aiOn(this)
+            Prefs.setAiOn(this, on)
+            chipToggle(btnAi, on)
+        }
+
+        // 预填已保存的 AI 配置
+        aiKeyEdit.setText(Prefs.aiKey(this))
+        aiModelEdit.setText(Prefs.aiModel(this))
+        aiPersonaEdit.setText(Prefs.aiPersona(this))
+
+        // 保存 AI 设置（API Key / 模型 / 人设）
+        btnAiSave.setOnClickListener {
+            Prefs.setAiKey(this, aiKeyEdit.text?.toString().orEmpty())
+            Prefs.setAiModel(this, aiModelEdit.text?.toString().orEmpty())
+            Prefs.setAiPersona(this, aiPersonaEdit.text?.toString().orEmpty())
+            Toast.makeText(this, getString(R.string.ai_saved), Toast.LENGTH_SHORT).show()
+            Sfx.press()
         }
 
         findViewById<TextView>(R.id.btnStart).setOnClickListener {
@@ -386,6 +418,7 @@ class MainActivity : Activity() {
         chipToggle(btnEdge, Prefs.edgeHideOn(this))
         chipPets(Prefs.petCount(this))
         chipToggle(btnKeepAlive, Prefs.keepAlive(this))
+        chipToggle(btnAi, Prefs.aiOn(this))
     }
 
     /**
