@@ -11,8 +11,8 @@ android {
         applicationId = "com.dshpet.android"
         minSdk = 28
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.9.0-ai"
+        versionCode = 14
+        versionName = "2.0.0-ai"
     }
 
     buildTypes {
