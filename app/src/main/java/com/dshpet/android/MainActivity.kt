@@ -12,7 +12,10 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -47,6 +50,7 @@ class MainActivity : Activity() {
     private lateinit var btnLinesImport: TextView
     private lateinit var btnLinesReload: TextView
     private lateinit var btnAi: TextView
+    private lateinit var aiBaseEdit: EditText
     private lateinit var aiKeyEdit: EditText
     private lateinit var aiModelEdit: EditText
     private lateinit var aiPersonaEdit: EditText
@@ -75,6 +79,21 @@ class MainActivity : Activity() {
         btnLinesReload = findViewById(R.id.btnLinesReload)
         btnAi = findViewById(R.id.btnAi)
         aiKeyEdit = findViewById(R.id.aiKeyEdit)
+        // 接口地址：纯代码动态插入（不改布局文件），支持任意 OpenAI 兼容平台
+        aiBaseEdit = EditText(this).apply {
+            hint = "接口地址，默认 DeepSeek，可换智谱/硅基流动等"
+            setText(Prefs.aiBase(this@MainActivity))
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_NEXT
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        (aiKeyEdit.parent as? ViewGroup)?.addView(
+            aiBaseEdit,
+            (aiKeyEdit.parent as? ViewGroup)?.indexOfChild(aiKeyEdit) ?: 0
+        )
         aiModelEdit = findViewById(R.id.aiModelEdit)
         aiPersonaEdit = findViewById(R.id.aiPersonaEdit)
         btnAiSave = findViewById(R.id.btnAiSave)
@@ -232,8 +251,13 @@ class MainActivity : Activity() {
         aiModelEdit.setText(Prefs.aiModel(this))
         aiPersonaEdit.setText(Prefs.aiPersona(this))
 
-        // 保存 AI 设置（API Key / 模型 / 人设）
+        // 保存 AI 设置（接口地址 / API Key / 模型 / 人设）
         btnAiSave.setOnClickListener {
+            Prefs.setAiBase(
+                this,
+                aiBaseEdit.text?.toString()?.trim()
+                    ?.ifEmpty { Prefs.DEFAULT_AI_BASE } ?: Prefs.DEFAULT_AI_BASE
+            )
             Prefs.setAiKey(this, aiKeyEdit.text?.toString().orEmpty())
             Prefs.setAiModel(this, aiModelEdit.text?.toString().orEmpty())
             Prefs.setAiPersona(this, aiPersonaEdit.text?.toString().orEmpty())
