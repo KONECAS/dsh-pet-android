@@ -53,7 +53,7 @@ object Ai {
                     return@Thread
                 }
                 val base = Prefs.aiBase(ctx).trim().trimEnd('/')
-                val model = Prefs.aiModel(ctx).trim().ifEmpty { "deepseek-chat" }
+                val model = Prefs.aiModel(ctx).trim().ifEmpty { defaultModelFor(base) }
                 val persona = Prefs.aiPersona(ctx).trim().ifEmpty { DEFAULT_PERSONA }
 
                 val conn = (URL("$base/chat/completions").openConnection() as HttpURLConnection).apply {
@@ -116,5 +116,12 @@ object Ai {
 
     private fun post(cb: (String) -> Unit, arg: String) {
         Handler(Looper.getMainLooper()).post { cb(arg) }
+    }
+
+    /** 模型栏留空时，根据接口地址自动挑一个该平台的默认（含免费）模型 */
+    private fun defaultModelFor(base: String): String = when {
+        base.contains("bigmodel", true) -> "glm-4-flash"                   // 智谱免费模型
+        base.contains("siliconflow", true) -> "Qwen/Qwen2.5-7B-Instruct"   // 硅基流动免费模型
+        else -> "deepseek-chat"                                           // DeepSeek 默认
     }
 }
