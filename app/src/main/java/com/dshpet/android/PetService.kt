@@ -513,18 +513,9 @@ class PetService : Service() {
     }
 
     private fun onPetTapped(pet: Pet) {
-        val now = SystemClock.uptimeMillis()
-        lastInteractMs = now
-        if (now - tapWindowMs > 6000L) {
-            tapWindowMs = now
-            tapCount = 0
-        }
-        tapCount++
-        // 连点 5 下：说一句「被戳烦了」
-        if (tapCount >= 5) {
-            tapCount = 0
-            sayFrom("tapped")
-        }
+        lastInteractMs = SystemClock.uptimeMillis()
+        // 单击直接唤起聊天输入框
+        openChat(pet)
     }
 
     private fun onPetThrown(pet: Pet) {
@@ -686,6 +677,11 @@ class PetService : Service() {
             }
         }
 
+        // AI 聊天放最前面，最显眼
+        addRow(getString(R.string.menu_chat)) {
+            dismissMenu()
+            openChat(pet)
+        }
         // 「让她说句话」：无论碎碎念开关如何都能用，顺手播一段带文字的动作
         addRow(getString(R.string.menu_speak)) {
             dismissMenu()
@@ -707,11 +703,6 @@ class PetService : Service() {
             dismissMenu()
             Prefs.setRunning(this, false)
             stopSelf()
-        }
-        // AI 聊天：弹出输入条，回复以气泡显示
-        addRow(getString(R.string.menu_chat)) {
-            dismissMenu()
-            openChat(pet)
         }
 
         addSection("待机", conf.idle)
@@ -742,10 +733,6 @@ class PetService : Service() {
     /** 长按菜单点「聊天」：弹出一个可输入的悬浮输入条 */
     private fun openChat(pet: Pet) {
         val w = wm ?: return
-        if (Prefs.aiKey(this).isBlank()) {
-            say(pet, getString(R.string.ai_need_key))
-            return
-        }
         dismissChatInput()
         chatPet = pet
 
